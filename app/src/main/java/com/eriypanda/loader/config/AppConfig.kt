@@ -12,6 +12,9 @@ object AppConfig {
     const val APP_VERSION_NAME = "1.3.1"
     const val PREMIUM_LABEL = "1.3.1 Premium"
 
+    const val VERSION_FILE = "version.txt"
+    const val CDN_BASE_URL = "https://cdn.jsdelivr.net/gh/ojeng22/eriypanda-loader@main/releases"
+
     /** Endpoint verifikasi kunci milik admin. */
     const val VERIFY_URL = "https://eriypanda.my.id/verify.php"
 
