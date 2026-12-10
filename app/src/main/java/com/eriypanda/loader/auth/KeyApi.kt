@@ -3,26 +3,38 @@ package com.eriypanda.loader.auth
 import android.content.Context
 import android.os.Build
 import android.provider.Settings
-import com.eriypanda.loader.BuildConfig
-import com.eriypanda.loader.config.AppConfig
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
 /**
- * Koneksi ke panel kunci Panda Admin (eriypanda.my.id/verify.php).
+ * Verifikasi kunci ke panel admin EriyXPanda.
+ * Endpoint: https://eriypanda.my.id/verify.php
  *
- * Permintaan mengirim kunci, hash perangkat read-only, model, brand, dan versi APK.
- * Server mengembalikan status, pesan, nama pelanggan, dan batas waktu berlaku.
- * Hash perangkat hanya dicatat; loader tidak mengubah identifier sistem.
+ * Parameter GET yang dikirim:
+ *  key       = kunci dari admin
+ *  device    = sidik jari perangkat (SHA-256 android_id|MODEL|BRAND, 32 hex)
+ *  model     = Build.MODEL
+ *  brand     = Build.BRAND
+ *  app       = eriyxpanda
+ *  version   = 1.3.1
+ *
+ * Respons JSON yang diterima:
+ *  status        : valid | active | success | ok (diterima), expired | banned | invalid | inactive
+ *  message       : pesan untuk ditampilkan
+ *  name / nama   : nama pelanggan
+ *  expires_at / kadaluarsa / kadaluwarsa / expiry / exp : waktu berlaku (epoch detik/ms atau tanggal)
+ *  device        : bila terisi dan berbeda dari device HP ini -> ditolak (terkunci di perangkat lain)
+ *  device_locked / locked : true bila kunci dikunci ke perangkat
+ *  active        : true bila server memakai flag ini, bukan "status"
  */
 object KeyApi {
+    const val BASE_URL = "https://eriypanda.my.id/verify.php"
 
     data class Result(
         val ok: Boolean,
@@ -34,74 +46,56 @@ object KeyApi {
         val raw: String
     )
 
-    private val BASE_URL = AppConfig.VERIFY_URL
-
+    /**
+     * ID Perangkat yang ditampilkan di layar login.
+     * Pelanggan menyalin ID ini dan memberikannya ke admin saat membuat kunci.
+     */
     fun deviceHash(ctx: Context): String {
-        val androidId = Settings.Secure.getString(
-            ctx.contentResolver, Settings.Secure.ANDROID_ID
-        ).orEmpty()
-        val raw = "$androidId|${Build.MODEL}|${Build.BRAND}"
-        val digest = MessageDigest.getInstance("SHA-256")
-            .digest(raw.toByteArray(Charsets.UTF_8))
-        return digest.joinToString("") { "%02x".format(it) }.take(32)
+        val androidId = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ANDROID_ID).orEmpty()
+        val seed = "$androidId|${Build.MODEL}|${Build.BRAND}"
+        val md = MessageDigest.getInstance("SHA-256")
+        val hex = md.digest(seed.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+        return hex.take(32)
     }
 
-    private fun enc(value: String): String = URLEncoder.encode(value, "UTF-8")
+    private fun enc(v: String): String = URLEncoder.encode(v, "UTF-8")
 
     fun verify(ctx: Context, key: String): Result {
+        val device = deviceHash(ctx)
         val params = listOf(
             "key" to key.trim(),
-            "device" to deviceHash(ctx),
-            "model" to Build.MODEL.orEmpty(),
-            "brand" to Build.BRAND.orEmpty(),
+            "device" to device,
+            "model" to (Build.MODEL ?: ""),
+            "brand" to (Build.BRAND ?: ""),
             "app" to "eriyxpanda",
-            "version" to BuildConfig.VERSION_NAME
-        ).joinToString("&") { (k, v) -> "${enc(k)}=${enc(v)}" }
+            "version" to "1.3.1"
+        )
+        val url = URL(BASE_URL + "?" + params.joinToString("&") { (k, v) -> "$k=${enc(v)}" })
 
         var conn: HttpURLConnection? = null
+        val raw: String
         try {
-            conn = (URL("$BASE_URL?$params").openConnection() as HttpURLConnection).apply {
+            conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 9000
                 readTimeout = 9000
                 useCaches = false
-                setRequestProperty("User-Agent", "EriyXPanda/${BuildConfig.VERSION_NAME}")
+                setRequestProperty("User-Agent", "EriyXPanda/1.3.1")
             }
-
             val code = conn.responseCode
-            val body = (if (code in 200..299) conn.inputStream else conn.errorStream)
-                ?.bufferedReader()?.use { it.readText() }.orEmpty()
-
-            val json = runCatching { JSONObject(body) }.getOrNull()
-            val status = json?.optString("status", "invalid")?.ifBlank { "invalid" } ?: "invalid"
-            val name = json?.optString("name")?.takeIf { it.isNotBlank() }
-                ?: json?.optString("nama")?.takeIf { it.isNotBlank() }
-
-            val expiryRaw = json?.optString("expiry")?.ifBlank { null }
-                ?: json?.optString("expires_at")?.ifBlank { null }
-                ?: json?.optString("kadaluarsa")?.ifBlank { null }
-                ?: json?.optString("kadaluwarsa")?.ifBlank { null }
-                ?: json?.optString("exp")?.ifBlank { null }
-            val expiryMillis = parseExpiry(expiryRaw)
-
-            val statusOk = status.equals("valid", true) ||
-                status.equals("active", true) ||
-                status.equals("success", true) ||
-                status.equals("ok", true) ||
-                json?.optBoolean("active", false) == true
-            val expired = expiryMillis in 1..System.currentTimeMillis()
-            val deviceLocked = !json?.optString("device").isNullOrBlank() ||
-                json?.optBoolean("device_locked", false) == true ||
-                json?.optBoolean("locked", false) == true
-            val ok = statusOk && !expired
-
-            val finalMessage = when {
-                expired -> "Kunci sudah kedaluwarsa."
-                ok -> messageOrFallback(json, status, "Kunci valid.")
-                else -> messageOrFallback(json, status, "Kunci ditolak server.")
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) {
+                return Result(
+                    ok = false,
+                    status = "http_$code",
+                    message = serverMessage(raw) ?: "Server mengembalikan kode $code.",
+                    name = null,
+                    expiryMillis = 0L,
+                    deviceLocked = false,
+                    raw = raw
+                )
             }
-
-            return Result(ok, status, finalMessage, name, expiryMillis, deviceLocked, body)
         } catch (e: Exception) {
             return Result(
                 ok = false,
@@ -115,30 +109,65 @@ object KeyApi {
         } finally {
             conn?.disconnect()
         }
+
+        val json = try {
+            JSONObject(raw)
+        } catch (_: Exception) {
+            null
+        }
+        if (json == null) {
+            return Result(false, "invalid", "Server merespon format tidak valid.", null, 0L, false, raw)
+        }
+
+        val status = json.optString("status", "invalid").ifBlank { "invalid" }
+        val accepted = status in setOf("valid", "active", "success", "ok") || json.optBoolean("active", false)
+        val name = (json.optString("name").ifBlank { json.optString("nama") }).ifBlank { null }
+
+        val expiryRaw = listOf("expires_at", "kadaluarsa", "kadaluwarsa", "expiry", "exp")
+            .map { json.optString(it) }.firstOrNull { it.isNotBlank() }
+        val expiry = parseExpiry(expiryRaw)
+        val now = System.currentTimeMillis()
+        val expired = expiry in 1..now
+
+        val serverDevice = json.optString("device").trim()
+        val deviceMismatch = serverDevice.isNotEmpty() && serverDevice != device
+        val deviceLocked = json.optBoolean("device_locked", false) ||
+                json.optBoolean("locked", false) || deviceMismatch
+
+        val message = when {
+            deviceMismatch -> "Kunci terkunci di perangkat lain. Salin ID Perangkat di layar login ke admin."
+            expired -> "Kunci sudah kedaluwarsa."
+            status == "banned" -> "Kunci sedang dinonaktifkan."
+            status == "inactive" -> "Kunci nonaktif."
+            status == "expired" -> "Kunci sudah kedaluwarsa."
+            else -> json.optString("message").ifBlank { if (accepted) "Kunci valid." else "Kunci ditolak server." }
+        }
+
+        val ok = accepted && !expired && !deviceMismatch
+        return Result(ok, status, message, name, expiry, deviceLocked, raw)
     }
 
-    private fun messageOrFallback(json: JSONObject?, status: String, fallback: String): String {
-        val fromServer = json?.optString("message")?.takeIf { it.isNotBlank() }
-        if (fromServer != null) return fromServer
-        return when (status.lowercase()) {
-            "expired" -> "Kunci sudah kedaluwarsa."
-            "banned", "inactive" -> "Kunci sedang nonaktif."
-            else -> fallback
-        }
+    private fun serverMessage(raw: String): String? = try {
+        JSONObject(raw).optString("message").ifBlank { null }
+    } catch (_: Exception) {
+        null
     }
 
     private fun parseExpiry(raw: String?): Long {
         if (raw.isNullOrBlank()) return 0L
-        val patterns = listOf("yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd", "dd-MM-yyyy")
-        for (pattern in patterns) {
+        val trimmed = raw.trim()
+        trimmed.toLongOrNull()?.let { epoch ->
+            return if (epoch <= 1_000_000_000_000L) epoch * 1000L else epoch
+        }
+        for (pattern in listOf("yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd", "dd-MM-yyyy")) {
             runCatching {
-                val formatter = SimpleDateFormat(pattern, Locale.US)
-                formatter.timeZone = TimeZone.getTimeZone("UTC")
-                formatter.isLenient = false
-                val parsed: Date? = formatter.parse(raw.trim())
-                if (parsed != null) return parsed.time
+                val sdf = SimpleDateFormat(pattern, Locale.US).apply {
+                    timeZone = TimeZone.getTimeZone("UTC")
+                    isLenient = false
+                }
+                return sdf.parse(trimmed)?.time ?: 0L
             }
         }
-        return raw.toLongOrNull()?.takeIf { it > 1_000_000_000_000L } ?: 0L
+        return 0L
     }
 }
