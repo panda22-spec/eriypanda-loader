@@ -1,6 +1,6 @@
 package com.eriypanda.loader.config
 
-/** Konstanta global loader. */
+/** Konstansta global loader. */
 object AppConfig {
     const val APP_NAME = "EriyXPanda"
     const val PAK_NAME = "core_patch_4.7.0.21747.pak"
@@ -14,6 +14,9 @@ object AppConfig {
 
     const val VERSION_FILE = "version.txt"
     const val CDN_BASE_URL = "https://cdn.jsdelivr.net/gh/ojeng22/eriypanda-loader@main/releases"
+    
+    /** Interval pengecekan status game dalam milidetik */
+    const val WATCH_INTERVAL_MS = 5000L
 
     /** Endpoint verifikasi kunci milik admin. */
     const val VERIFY_URL = "https://eriypanda.my.id/verify.php"
