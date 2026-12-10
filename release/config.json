@@ -1,0 +1,10 @@
+{
+  "app_name": "EriyXPanda",
+  "version_app": "1.3.0",
+  "supported_game": "4.7.0.21747",
+  "pak_file": "core_patch_4.7.0.21747.pak",
+  "lua_file": "BRPlayerCharacterBase.lua",
+  "settings_file": "EriyXPanda_settings.txt",
+  "minimal_config_file": "EriyXPanda.cfg",
+  "cdn_link": "https://cdn.jsdelivr.net/gh/panda22-spec/eriypanda-loader@main/release/AppProjects.zip"
+}

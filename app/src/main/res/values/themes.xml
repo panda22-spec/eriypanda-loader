@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.EriyXPanda" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#34D399</item>
+        <item name="colorOnPrimary">#06281B</item>
+        <item name="colorSecondary">#38BDF8</item>
+        <item name="android:windowBackground">#0E1420</item>
+    </style>
+</resources>

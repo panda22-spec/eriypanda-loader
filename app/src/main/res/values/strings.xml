@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EriyXPanda</string>
+    <string name="app_title">EriyXPanda Loader</string>
+    <string name="shizuku_status">Status Shizuku belum dicek.</string>
+    <string name="btn_refresh">Refresh Status</string>
+    <string name="btn_request_permission">Minta Izin Shizuku</string>
+    <string name="label_game_package">Paket game terpasang</string>
+    <string name="label_feature_toggles">Pengaturan fitur (ditulis ke EriyXPanda_settings.txt)</string>
+    <string name="download_patch">Unduh PAK (AppProjects.zip)</string>
+    <string name="install_patch">Pasang PAK ke Folder Game</string>
+    <string name="open_game">Buka Game</string>
+    <string name="open_overlay">Buka Menu Melayang</string>
+    <string name="save_settings">Simpan Pengaturan Lokal</string>
+</resources>

@@ -1,0 +1,25 @@
+*.iml
+.gradle/
+build/
+local.properties
+captures/
+.cxx/
+*.apk
+*.jks
+*.keystore
+release/*.apk
+
+# Payload biner: jangan masuk history git; unggah manual ke Release / CDN
+*.pak
+release/*.pak
+release/*.zip
+payload_rilis/
+bahan_zip/
+loader_cek/
+pembagian_rilis/
+
+# Rahasia dan output lokal
+.env
+*.token
+secrets/
+/app/build/

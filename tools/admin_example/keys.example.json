@@ -1,0 +1,14 @@
+{
+  "CONTOH-0000-0001": {
+    "name": "Pelanggan Satu",
+    "expiry": "2026-12-31",
+    "active": true,
+    "device": ""
+  },
+  "CONTOH-0000-0002": {
+    "name": "Pelanggan Terikat",
+    "expiry": "2027-01-15",
+    "active": true,
+    "device": "hash-dari-perangkat-pertama"
+  }
+}
