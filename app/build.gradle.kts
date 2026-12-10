@@ -27,7 +27,7 @@ android {
         buildConfigField(
             "String",
             "GAME_VERSION",
-            "\"4.7.0.21747\""
+            "\"v4.7.0.21747\""
         )
         buildConfigField(
             "String",
@@ -53,6 +53,7 @@ android {
             )
         }
     }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -73,4 +74,8 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
+    
+    // Rikka & Shizuku
+    implementation("moe.shizuku.api:shizuku-api:4.0.2")
+    implementation("moe.shizuku.api:shizuku-provider:4.0.2")
 }
