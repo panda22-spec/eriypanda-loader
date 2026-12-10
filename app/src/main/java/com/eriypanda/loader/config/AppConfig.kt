@@ -15,8 +15,9 @@ object AppConfig {
     const val CFG_NAME = "EriyXPanda.cfg"
     const val LUA_NAME = "BRPlayerCharacterBase.lua"
     const val VERSION_FILE = "version.txt"
-    /** Endpoint verifikasi kunci panel admin Panda Admin. */
-    const val VERIFY_URL = "https://eriypanda.my.id/verify.php"
+    
+    /** Endpoint verifikasi kunci panel admin. */
+    const val VERIFY_URL = "https://eriypanda.github.io.io/verify.php"
 
     /** Interval pengawas paket game milik layar floating. */
     const val WATCH_INTERVAL_MS = 1500L
