@@ -37,7 +37,7 @@
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:layout_marginTop="26dp"
-        android:background="@drawable/bg_card_black"
+        android:background="@drawable/bg_btn_black"
         android:hint="Enter your key"
         android:textColorHint="#6B7280"
         android:textColor="#FFFFFF"
@@ -72,7 +72,7 @@
         android:textColor="#FFFFFF"
         android:textSize="15sp"
         android:textStyle="bold"
-        android:allCaps="true" />
+        android:textAllCaps="true" />
 
     <Button
         android:id="@+id/btnGetKey"
@@ -83,7 +83,7 @@
         android:text="GET KEY"
         android:textColor="#FFFFFF"
         android:textSize="13sp"
-        android:allCaps="true" />
+        android:textAllCaps="true" />
 
     <Button
         android:id="@+id/btnOffline"
@@ -94,7 +94,7 @@
         android:text="LANJUT MODE LOKAL"
         android:textColor="#CBD5E1"
         android:textSize="11sp"
-        android:allCaps="false" />
+        android:textAllCaps="false" />
 
     <TextView
         android:id="@+id/tvVersion"
@@ -104,4 +104,5 @@
         android:paddingBottom="18dp"
         android:textColor="#6B7280"
         android:textSize="11sp" />
+
 </LinearLayout>
